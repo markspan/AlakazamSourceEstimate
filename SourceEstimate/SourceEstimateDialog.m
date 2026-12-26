@@ -5,16 +5,18 @@ function opts = SourceEstimateDialog(EEG, previous)
 %   or [] if cancelled. PREVIOUS is the remembered settings struct.
 %
 %   THE SAME SETTINGS AS THE SOURCE CLUSTER TEST, and deliberately worded
-%   the same way, because a stored estimate is reused by that test only when
-%   every one of them matches. A user who sets a 200 ms window here and
-%   a 300 ms window there gets no reuse and no error, so the dialog says
-%   what the choices are for rather than leaving them to be discovered.
+%   the same way, because that test uses a stored estimate only when they
+%   match its own. The time window and the rate need not: every latency the
+%   test needs has to be among the stored ones (SourceCache.Lookup). A user
+%   who stores 200 ms here and tests 300 ms there gets no reuse and no
+%   error, so the dialog says what the choices are for rather than leaving
+%   them to be discovered.
 %
 %   The size estimate is shown because this transformation writes a node
 %   that can be tens of megabytes, unlike most, and the cost is decided
 %   entirely by the two settings above it.
 %
-%   See also SOURCEESTIMATE, TRANSTOOLS.SOURCEESTIMATEKEY.
+%   See also SOURCEESTIMATE, SOURCECACHE.KEY, SOURCECACHE.LOOKUP.
     opts = [];
     if nargin < 2 || isempty(previous)
         previous = struct();
@@ -37,8 +39,9 @@ function opts = SourceEstimateDialog(EEG, previous)
 
     uilabel(outer, 'Text', ['Inverts every bin of this dataset onto a template cortical ' ...
         'sheet and stores the result, so that a source cluster test reads it instead of ' ...
-        'computing it again. The test reuses what is stored here only if all of these ' ...
-        'settings match what it needs, so keep them the same across subjects.'], ...
+        'computing it again. The test uses it only if the settings below match its own, ' ...
+        'so keep them the same across subjects. Only the time window and the rate may ' ...
+        'differ, as long as every moment the test needs is stored.'], ...
         'WordWrap', 'on');
 
     grid = uigridlayout(outer, [8 2], 'ColumnWidth', {170, '1x'}, ...
@@ -62,8 +65,8 @@ function opts = SourceEstimateDialog(EEG, previous)
         'ItemsData', {20484, 8196, 5124}, 'Value', TransTools.FieldOr(previous, 'SourceSpace', 20484));
 
     uilabel(grid, 'Text', 'Time window (ms)', ...
-        'Tooltip', ['Applied before the inverse, so an estimate over a wider window is ' ...
-            'a different fit rather than one that can be cropped later.']);
+        'Tooltip', ['The part of the epoch to store. The estimate at one moment does not ' ...
+            'depend on the others, so a test of a shorter window can use it too.']);
     windowRow = uigridlayout(grid, [1 3], 'ColumnWidth', {'1x', 16, '1x'}, ...
         'Padding', [0 0 0 0], 'ColumnSpacing', 4);
     startField = uieditfield(windowRow, 'numeric', ...
@@ -73,7 +76,9 @@ function opts = SourceEstimateDialog(EEG, previous)
         'Value', TransTools.FieldOr(previous, 'WindowStop', epoch(2)));
 
     uilabel(grid, 'Text', 'Store at (Hz)', ...
-        'Tooltip', 'The rate the estimate is stored at. This is also part of the match.');
+        'Tooltip', ['The rate the estimate is stored at. A lower rate takes less space, ' ...
+            'but a test that needs a moment between the stored ones computes its estimate ' ...
+            'again. The 3D brain needs the whole epoch at the data''s own rate.']);
     rateField = uieditfield(grid, 'numeric', 'Limits', [10 1000], ...
         'Value', TransTools.FieldOr(previous, 'ResampleHz', 200));
 

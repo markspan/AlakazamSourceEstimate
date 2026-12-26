@@ -40,10 +40,17 @@ The inverse methods and their limits are described in
 
 : Source Estimate's options. {#tbl-sourceestimate}
 
-A stored estimate is reused only when every one of these settings, the
-montage and the data themselves match what the later analysis needs, so they
-should be the same for every subject. The dialog shows the space the node
-will take, which for a fine mesh and a long window is much larger than a
-typical node.
+A later analysis uses a stored estimate only when the montage, the data and
+the settings above match its own, so keep those settings the same for every
+subject. Only the time window and the rate may differ, as long as every moment
+the analysis needs was stored. An estimate of the whole epoch at the data's
+own rate therefore serves a cluster test of any window. At a lower rate, a
+test whose window starts between two stored moments computes its estimate
+again. The 3D brain can show every sample of the epoch, so it uses only an
+estimate of the whole epoch at the data's own rate (from the first release
+after Alakazam V0.4.8.1).
+
+The dialog shows the space the node will take, which for a fine mesh and a
+long window is much larger than a typical node.
 
 ![The N400 difference at 400 ms as a dSPM estimate on the template cortex, drawn as a magnitude (the **Signed** box unticked). The fit line reports how much of the scalp data the estimate reproduces.](images/sourceestimate-result.jpg){#fig-sourceestimate-result}

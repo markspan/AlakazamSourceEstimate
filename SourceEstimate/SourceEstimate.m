@@ -26,8 +26,9 @@ function [EEG, opts] = SourceEstimate(input, varargin)
 %   group's, so the key matches and the report reads the estimate off the
 %   tree instead of recomputing it. Reuse is still checked rather than
 %   assumed: the key must agree on mesh, method, orientation,
-%   regularisation, window and rate as well, and the fingerprint must say
-%   the data has not moved underneath.
+%   regularisation and noise model as well, the fingerprint must say the
+%   data has not moved underneath, and every latency asked for must be among
+%   the stored ones (SourceCache.Lookup).
 %
 %   WHAT IS AND IS NOT WORTH IT. On the runs that hurt, the inversion is a
 %   small share of the total: about 55% of a short test but only ~3% of a
@@ -40,7 +41,7 @@ function [EEG, opts] = SourceEstimate(input, varargin)
 %     [EEG, opts] = SourceEstimate(input)        % settings dialog
 %     [EEG, opts] = SourceEstimate(input, opts)  % replay stored settings
 %
-%   See also SOURCECLUSTERSTATS, TRANSTOOLS.SOURCEESTIMATEKEY,
+%   See also SOURCECLUSTERSTATS, SOURCECACHE.KEY, SOURCECACHE.LOOKUP,
 %   TRANSTOOLS.BUILDSOURCEFORWARDMODEL, TRANSTOOLS.INVERSESOLUTION.
 [opts, interactive] = TransTools.InitGuard(nargin, 'Alakazam:SourceEstimate', varargin{:});
 
@@ -165,8 +166,8 @@ end
 
 function [values, times] = prepareBin(EEG, reorder, bin, opts)
 %PREPAREBIN  This bin's scalp data, restricted and decimated by the SAME
-%   function SourceClusterStats uses (TransTools.RestrictAndDecimate), which
-%   is what lets the key assert the two are interchangeable.
+%   function SourceClusterStats uses (TransTools.RestrictAndDecimate), so
+%   that the latencies it needs can be found among the stored ones.
     % TWO STEPS, NOT ONE. reorder indexes into the SCALP channel set
     % (EEG.ScalpChanlocs), not into EEG.data's own channel dimension, which
     % also carries EOG and anything else without a template position. Using

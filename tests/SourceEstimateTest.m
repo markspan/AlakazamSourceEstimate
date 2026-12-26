@@ -83,6 +83,33 @@ classdef SourceEstimateTest < matlab.unittest.TestCase
             testCase.verifyError(@() FieldTripFixtures.quietly(@() ...
                 SourceEstimate(avg, testCase.estimateOpts('baseline'))), 'Alakazam:SourceEstimate');
         end
+
+        % ---- which analyses a stored estimate serves ----------------------
+        function theWindowAndRateMayDifferIfEveryMomentIsStored(testCase)
+        %THEWINDOWANDRATEMAYDIFFERIFEVERYMOMENTISSTORED  What the dialog and
+        %   the manual say of the time window and the rate. The data are at
+        %   100 Hz, a sample every 10 ms from -200 ms.
+            avg = testCase.subjectAverage(1);
+            whole = FieldTripFixtures.quietly(@() SourceEstimate(avg, testCase.estimateOpts('auto')));
+            coarse = FieldTripFixtures.quietly(@() SourceEstimate(avg, ...
+                testCase.estimateOpts('auto', 'ResampleHz', 50)));   % every 20 ms from -200
+
+            serves = @(EEG, window, rate) ~isempty(SourceCache.Lookup(EEG, 'A', ...
+                testCase.wantedKey(EEG, window, rate), struct('TimeWindow', window, 'ResampleHz', rate)));
+            %       window       rate   coarse  what is asked
+            asks = {[100 200],   50,    true,   'a shorter window at the stored rate'
+                    [100 200],   25,    true,   'a shorter window at a lower rate'
+                    [110 210],   50,    false,  'a window that starts between two stored moments'
+                    [100 200],   100,   false,  'a higher rate than was stored'
+                    [],          [],    false,  'every sample of the epoch, as the 3D brain does'};
+            for k = 1:size(asks, 1)
+                [window, rate, fromCoarse, what] = asks{k, :};
+                testCase.verifyTrue(serves(whole, window, rate), ...
+                    ['The whole epoch at the data''s own rate serves ' what '.']);
+                testCase.verifyEqual(serves(coarse, window, rate), fromCoarse, ...
+                    ['At half the rate: ' what '.']);
+            end
+        end
     end
 
     methods (Test, TestTags = {'Slow'})
@@ -238,6 +265,14 @@ classdef SourceEstimateTest < matlab.unittest.TestCase
             for k = 1:2:numel(varargin)
                 opts.(varargin{k}) = varargin{k + 1};
             end
+        end
+
+        function key = wantedKey(testCase, EEG, window, rate)
+        %WANTEDKEY  The key that a cluster test of this window and rate looks
+        %   for, built from its own settings as SourceClusterStats does.
+            opts = testCase.estimateOpts('auto', 'TimeWindow', window, 'ResampleHz', rate);
+            opts.NoiseModel = 'baseline';
+            key = SourceCache.Key(EEG.sourceEstimate(end).key.channels, opts);
         end
 
         function files = comparableSubjects(testCase)
